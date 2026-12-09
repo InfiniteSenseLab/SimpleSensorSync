@@ -18,9 +18,9 @@ if(ZeroMQ_FOUND)
     }
   " ZMQ_HAS_NEW_API)
   if(ZMQ_HAS_NEW_API)
-    target_compile_definitions(${PROJECT_NAME} PUBLIC USE_NEW_ZMQ_API=1)
+    set(ZMQ_API_DEFINITION USE_NEW_ZMQ_API=1)
   else()
-    target_compile_definitions(${PROJECT_NAME} PUBLIC USE_NEW_ZMQ_API=0)
+    set(ZMQ_API_DEFINITION USE_NEW_ZMQ_API=0)
   endif()
   message(STATUS "ZeroMQ found")
 endif()
@@ -49,6 +49,11 @@ add_library(${PROJECT_NAME} SHARED
   src/ptp.cpp
   src/sensor.cpp
 )
+
+if(ZMQ_API_DEFINITION)
+  target_compile_definitions(${PROJECT_NAME} PUBLIC ${ZMQ_API_DEFINITION})
+endif()
+
 target_link_directories(${PROJECT_NAME} PUBLIC
     ${CMAKE_INSTALL_RPATH}
     ${ZeroMQ_INCLUDE_DIRS}
