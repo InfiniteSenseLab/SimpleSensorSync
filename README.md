@@ -33,9 +33,10 @@
 
 # News
 
->1. [项目文档与使用说明](https://infinitesenselab.github.io/products/simplesensorsync/index.html)
+>1. 发布2027年预览版本固件[下载地址](https://github.com/InfiniteSenseLab/SimpleSensorSync/blob/main/firmware/FIRMWARE_2027_Preview.uf2)，对应[配置工具地址](https://infinitesenselab.github.io/products/simplesensorsync/studio.html?fw=2027)(1.支持500hz同步，2.支持固定时间对时，3.支持GPS数据解析对时，4.支持更加准确的占空比，5.支持链路延迟分析)
+>2. [项目文档与使用说明](https://infinitesenselab.github.io/products/simplesensorsync/index.html)
 >2. 2026年9月16号后版本中板载IMU更换成ICM42670P。
->3. 新pyhton版本使用说明文档。
+>3. 新pyhton版本使用说明文档。    
 >4. 增加触发引脚电流12mA，提高引脚驱动能力。
 >5. 支持脉冲占空比调节。
 >6. 板载IMU频率(航姿解算)提高200HZ。

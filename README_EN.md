@@ -5,7 +5,7 @@
 <br>
 </p>
 <p align="center">
-<a href="README_EN.md">English</a>
+<a href="README.md">中文</a>
 </p>
 
 ---
@@ -13,28 +13,35 @@
 # 🚀 [A Simple and Easy-to-Use Multi-Sensor Synchronization Solution](https://github.com/InfiniteSenseLab/SimpleSensorSync/wiki)！
    Multi-sensor time synchronization is a critical issue, especially for sensor fusion systems. Incorrect time alignment can cause data fusion errors and negatively affect system performance. For most researchers, this is a low-level and complex issue that is not their research focus. More attention should be paid to designing sensor fusion algorithms rather than struggling with time synchronization. That's why we designed this system — to make time synchronization no longer a hassle.
 
+<p align="center">
+  <img alt="Image 1" src="assets/picture/v4_board.png" width="45%">
+  &nbsp;&nbsp;&nbsp;
+  <img alt="Image 2" src="assets/picture/link/all_sensor.png" width="45%">
+</p>
+
 ---
 
 ✨ Minimal dependencies – Reduce compilation overhead for faster builds.
 🤖 ROS2 & Python support – Easily integrate into modern robotics and scripting workflows.
 ⏱ More accurate synchronization mechanism – Provides higher precision time coordination.
 📡 Transparent data protocol (JSON) – Clearer and more flexible communication.
-⚙️ Simpler configuration – Easy to get started, more convenient customization. See [Quick Start & System Guide](https://github.com/InfiniteSenseLab/SimpleSensorSync/wiki).
+⚙️ Simpler configuration – Easy to get started, more convenient customization.
 📜 Enhanced logging – More comprehensive records, more efficient debugging.
 🌐 Flexible multi-platform deployment – (ZeroMQ) supports embedded/desktop/cloud deployments.
 🔗 Support for multiple cameras 📷, LiDARs ⦿, IMUs 🧭 and GPS 🛰 for mixed signal coordination.
-🔄 [Supports multiple sync boards](assets/doc/board_introduction.md) - V3/V4/MINI.
+🔄 Support for multiple sync boards - V3/V4/MINI.
 🛡️ Safe and reliable – Safer power and wiring design 🚫.
 
 # News
 
->1. Online auto-configuration tool is now available — open it in Chrome at [imaginative-fenglisu-9fcdf0.netlify.app](https://imaginative-fenglisu-9fcdf0.netlify.app/).
->2. New Python version user documentation.
->3. Increased trigger pin current to 12mA for stronger pin drive capability.
->4. Support for pulse duty cycle adjustment.
->5. Onboard IMU frequency (attitude solution) increased to 200HZ.
->6. Complete [User Manual & System Guide](https://github.com/InfiniteSenseLab/SimpleSensorSync/wiki) released.
->7. Python-SDK released, sync visualization tool released.
+>1. 2027 preview firmware released — [download](https://github.com/InfiniteSenseLab/SimpleSensorSync/blob/main/firmware/FIRMWARE_2027_Preview.uf2), with its matching [configuration tool](https://infinitesenselab.github.io/products/simplesensorsync/studio.html?fw=2027) (1. 500Hz synchronization support, 2. fixed-time time alignment support, 3. GPS data parsing for time alignment, 4. more accurate duty cycle, 5. link delay analysis).
+>2. [Project Documentation & User Guide](https://infinitesenselab.github.io/products/simplesensorsync/index.html)
+>3. On versions after September 16, 2026, the onboard IMU is changed to the ICM42670P.
+>4. New Python version user documentation.
+>5. Increased trigger pin current to 12mA for stronger pin drive capability.
+>6. Support for pulse duty cycle adjustment.
+>7. Onboard IMU frequency (attitude solution) increased to 200HZ.
+>8. Python-SDK released, sync visualization tool released.
 
 <table>
 <tr>
@@ -43,7 +50,7 @@
 </td>
 
 <td align="center">
-<img src="https://private-user-images.githubusercontent.com/22969665/600415113-ec9255e4-0978-4188-a41e-485636df4fad.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3ODAxMDM1ODQsIm5iZiI6MTc4MDEwMzI4NCwicGF0aCI6Ii8yMjk2OTY2NS82MDA0MTUxMTMtZWM5MjU1ZTQtMDk3OC00MTg4LWE0MWUtNDg1NjM2ZGY0ZmFkLnBuZz9YLUFtei1BbGdvcml0aG09QVdTNC1ITUFDLVNIQTI1NiZYLUFtei1DcmVkZW50aWFsPUFLSUFWQ09EWUxTQTUzUFFLNFpBJTJGMjAyNjA1MzAlMkZ1cy1lYXN0LTElMkZzMyUyRmF3czRfcmVxdWVzdCZYLUFtei1EYXRlPTIwMjYwNTMwVDAxMDgwNFomWC1BbXotRXhwaXJlcz0zMDAmWC1BbXotU2lnbmF0dXJlPTQ1NTY2MDI3YTU5MGY3YjRhOTUyZWFkOWRjMmRlMmRiNjU5MGY0ODMxM2NiNjk4YTNmNTY4Njk0ZmU0Yzg3ZGUmWC1BbXotU2lnbmVkSGVhZGVycz1ob3N0JnJlc3BvbnNlLWNvbnRlbnQtdHlwZT1pbWFnZSUyRnBuZyJ9.N47cam81n1R1qCqYbdpgxs10THxirbHQVK_N7DCa54I" width="400">
+<img src="assets/picture/web.png" width="400">
 </td>
 </tr>
 </table>
@@ -52,7 +59,6 @@
 
 | Device Type      | Brand(s)                          | Sync Method |
 |------------------|-----------------------------------|-------------|
-| Depth Camera     | RealSense Series                  | PWM         |
 | Industrial Camera (Ethernet) | Hikvision/HikRoboSense/Daheng/Jinghang/PointGrey/Basler/... | PWM         |
 | Industrial Camera (USB)      | Hikvision/HikRoboSense/Daheng/Jinghang/PointGrey/Basler/... | PWM         |
 | Special Camera   | OAK/...                           | PWM         |
@@ -70,4 +76,4 @@ Click the link to open directly or search on Taobao](https://item.taobao.com/ite
 
 The sync board has been used by more and more users 🎉
 Welcome to give suggestions and create Issues 🛠️📝
-Let's make it better together! If you find it helpful, don't forget to leave us a ⭐ to support us ❤️
+Let's make it better together! If you find it helpful, don't forget to leave us a ⭐
