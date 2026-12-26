@@ -1,0 +1,1 @@
+{"f":"cfg","port":8888,"ip":[192,168,1,188],"subnet":[255,255,255,0],"hz_cam_1":10,"hz_cam_2":10,"hz_cam_3":10,"hz_cam_4":10,"hz_imu_2":10,"duty_cam_1":50,"duty_cam_2":50,"duty_cam_3":50,"duty_cam_4":50,"duty_imu_2":50,"duty_pps":10,"typc":921600,"lidar":9600,"gps":115200,"gps_enable":true,"gps_time_sync":false,"pps_enable":true,"imu_enable":true,"pps_mid360":true,"boot_delay":5}
