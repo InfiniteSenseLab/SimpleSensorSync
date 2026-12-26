@@ -67,27 +67,29 @@
 - **2027 不要填 xtal_diff**：已删除，自动跟随 GPS PPS；2026 才需要手工修。2027 刚烧完没重新配置也会走默认。
 - **GPS/雷达**：PPS 输入灯必须 1Hz；`gps_time_sync` 是额外对时，不是 GPS 数据开关；雷达同步必须运行 SDK；速腾需 TTL→RS232/485 转换。
 
-## 8. Python GUI/CLI 专属
+## 8. Python CLI/SDK 专属
 
 | 现象 | 原因/修复 |
 |---|---|
-| GUI 启动报缺模块或 Qt 平台错误 | 在 `python/` 内用 `uv sync`/venv 装 `numpy pyqt6 pyqtgraph pyserial pyzmq`；无显示环境用 Xvfb；Qt 需要图形平台 |
-| 连接后收不到数据 | 串口波特率选 **921600**（默认 115200 是错的）；确认 IP `192.168.1.188` 而不是 `main.py` 里错的 `192.168.192.188`；关掉 C++ SDK/其他程序 |
-| GPS 一出现就报 AttributeError `pub` | `python/infinite_sense_core/data.py:117` 应为 `Messenger.get_instance().pub(...)`；没修就配置 `gps_enable:false` 或换 C++ |
+| 启动报 `No module named infinite_sense_core` | 必须在 `python/` 目录运行，或把 `python/` 加入 `PYTHONPATH`；依赖装到当前使用的 Python 环境（`uv sync` 或 venv + pip） |
+| 安装/启动方式不对 | 当前仓库没有 `gui_main.py` 和 PyQt 依赖；用 `cd python && uv sync && uv run python main.py`。依赖为 `numpy>=2.2.6`、`pyserial>=3.5`、`pyzmq>=27.0.1`，没有 `requirements.txt` |
+| 连接后收不到数据 | `python/main.py:25` 写的是错误 IP `192.168.192.188`，应为 `192.168.1.188`（或改用 `set_usb_link`）；串口波特率必须 **921600**；配置 INFO 日志；关掉 C++ SDK/其他占用串口或 4565 的程序 |
+| GPS 一出现就报 `TypeError: Messenger.pub() missing ...` | `python/infinite_sense_core/data.py:117` 应为 `Messenger.get_instance().pub(...)`；Python 只处理 `GNGGA`；没修就配置 `gps_enable:false` 或换 C++ |
 | 网口模式收了几帧后停住 | 同上，GPS GGA 帧异常可能终止 `NetManager.receive` 线程；修 data.py 或关 GPS |
-| 报 `Address already in use`/Net initialization error | 同一主机已有 C++ 或 Python Messenger bind 了 `tcp://127.0.0.1:4565`；只保留一个发布进程。外部监听用 connect 方式，别 bind |
-| 配置下次启动丢失 | 当前 GUI 不持久化；每次重选。文档的 `~/.config/.../config.json` 未实现 |
-| 退出卡住 | NetManager/UsbManager 线程是循环，`stop()` 设标志；若阻塞在串口读/网络 recv 需等待超时（serial timeout=1）。`Ctrl+C` 后确认进程退出再重启 |
-| 只有 `imu_1`，没有 `cam_1` | Python 不采集相机；`main.py` 订阅 `cam_1` 只是演示。相机数据用 C++ SDK/其他发布者 |
+| 报 `Address already in use`/Net initialization error | 同一主机已有 C++ 或 Python Messenger bind 了 `tcp://127.0.0.1:4565`；只保留一个发布进程。外部监听（含 `tools/monitor`）用 connect，别 bind |
+| 触发回调卡死 | `TriggerProcessor` 在持锁时调用用户回调；回调里不要调用 `add_callback/remove_callback/get_device_stats`，把事件放到队列/其他线程处理 |
+| 只有 `imu_1`，没有 `cam_1` | Python 不采集相机；`main.py` 订阅 `cam_1` 只是演示。相机数据用 C++ Sensor/其他发布者 |
+| 退出卡住 | `stop()` 通过标志停 NetManager/UsbManager 线程，串口读超时 1 秒；`Messenger` 订阅线程是 daemon。`Ctrl+C` 后确认进程退出再重启 |
+| 找不到 GUI 配置文件 | 当前代码没有 GUI、没有 `~/.config/.../config.json` 持久化；改脚本或自己保存参数 |
 
 ## 9. 文档/源码不一致清单（避免被旧文档带偏）
 
 1. 旧 wiki 的 netlify 配置工具已过时，改用官网 Studio `?fw=2027`（Chrome/Edge）。
-2. wiki 的 Python 安装要求 `requirements.txt`/`uv sync`/`config.json` 与现状不符：无 `requirements.txt`、无配置文件持久化；以 `python/pyproject.toml` 与源码为准。
+2. wiki 的 Python 说明仍写 PyQt GUI、`gui_main.py`、`requirements.txt`、`config.json`，均与现状不符：当前只有 CLI/SDK，无 GUI、无 `requirements.txt`、无配置文件持久化；依赖在 `python/pyproject.toml`。
 3. wiki 示例命令 `./net_cam uart /dev/ttyACM0` 与源码参数解析不符：只接受 `uart`/`net` 单个参数（或直接改代码）。
 4. 例程多相机逐个调用 `SetParams` 与 `params = params_in` 覆盖矛盾；CustomCam 示例缺 `Enable()`/多线程，是骨架。
 5. 2027 配置键与 2026 不同；旧文案的 `hz_imu_2` 等频率建议/“20Hz 50%=50ms”示例存在笔误。
-6. `python/main.py:25` IP 拼写错；`data.py:117` Messenger 调用错。
+6. `python/main.py:25` IP 拼写错；`data.py:117` Messenger 调用错（抛 `TypeError`，不是 `AttributeError`）。
 7. `tools/monitor/monitor` 只采样 1 秒后退出，不是常驻；topic 计数 = 1 秒内消息数。
 
 ## 10. 最小定位命令速查

@@ -1,11 +1,11 @@
 ---
 name: simplesensorsync-use
-description: "Use when helping someone set up, flash, configure, build, or run InfiniteSense SimpleSensorSync (V3/V4/MINI) multi-sensor sync hardware and SDK. Covers wiring sensors to PWM/PPS, flashing FIRMWARE_2027_Preview.uf2 or 2026 firmware, changing frequency/duty/IP over USB or Ethernet, building C++ examples, writing a custom Sensor, ROS/ROS2, subscribing to imu_1/cam_*/gps topics, the Python GUI/CLI, PTP/GPS timestamp sync, and diagnosing no-data, wrong-rate, or timestamp problems. 触发词：简测同步板、SimpleSensorSync、InfiniteSense、infinite_sense、多传感器同步、触发同步、固件配置、V4-2027、相机/IMU/雷达/GPS 同步、PPS、PWM、时间戳对时。"
+description: "Use when helping someone set up, flash, configure, build, or run InfiniteSense SimpleSensorSync (V3/V4/MINI) multi-sensor sync hardware and SDK. Covers wiring sensors to PWM/PPS, flashing FIRMWARE_2027_Preview.uf2 or 2026 firmware, changing frequency/duty/IP over USB or Ethernet, building C++ examples, writing a custom Sensor or adapting a camera/IMU/GPS source (C++ and Python), ROS/ROS2, subscribing to imu_1/cam_*/gps topics, the Python CLI/SDK, PTP/GPS timestamp sync, and diagnosing no-data, wrong-rate, or timestamp problems. 触发词：简测同步板、SimpleSensorSync、InfiniteSense、infinite_sense、多传感器同步、触发同步、固件配置、V4-2027、相机/IMU/雷达/GPS 同步、PPS、PWM、时间戳对时、自定义传感器、接入相机。"
 ---
 
 # SimpleSensorSync 快速上手
 
-这个仓库是一套“同步板 + SDK”的多传感器时间同步方案：同步板给相机/外接 IMU 发 PWM 触发、给雷达和 GPS 处理 PPS，主机通过 USB 或网口用一套 JSON 协议与板子交换 UTC 时间戳；C++ SDK 把原始帧转成 `imu_1`、相机 topic、`gps` 等 ZeroMQ 数据，Python 侧有 GUI/CLI 和触发监控。
+这个仓库是一套“同步板 + SDK”的多传感器时间同步方案：同步板给相机/外接 IMU 发 PWM 触发、给雷达和 GPS 处理 PPS，主机通过 USB 或网口用一套 JSON 协议与板子交换 UTC 时间戳；C++ SDK 把原始帧转成 `imu_1`、相机 topic、`gps` 等 ZeroMQ 数据，Python 侧提供 CLI/SDK 和触发统计（当前没有 GUI，也不采集相机图像）。
 
 目标：先让用户最快看到数据，再按需解释协议。文档有旧页面和与源码不一致的地方，下面写的是按源码和 2027 文档核对过的可用路径。
 
@@ -14,8 +14,9 @@ description: "Use when helping someone set up, flash, configure, build, or run I
 | 用户要做的事 | 先读 |
 |---|---|
 | 第一次接板子、接线、烧固件、改参数 | 本页「从零跑通」→ `references/hardware.md` → `references/firmware.md` |
-| 编译/运行 C++ 示例、写自己的 Sensor、ROS | `references/cpp-sdk.md` |
-| 用 Python GUI/CLI、监听本地 topic | `references/python-sdk.md` |
+| 编译/运行 C++ 示例、ROS | `references/cpp-sdk.md` |
+| 接入新相机/IMU/GPS 或写自己的 Sensor（C++/Python） | `references/sensor-integration.md` |
+| 用 Python CLI/SDK、监听本地 topic | `references/python-sdk.md` |
 | 报文格式、时间基准、PTP、状态位、500Hz 限制 | `references/protocol.md` |
 | 没有数据/频率不对/时间戳错/端口报错 | `references/troubleshooting.md` |
 | 需要直接下发或回读配置 | `scripts/board_config.py`、`scripts/check_env.py` |
@@ -84,17 +85,16 @@ cmake --build build -j
 
 看到 `imu_1` 的 `time_stamp_us`、Accel、Gyro、Temp 就说明同步器->板子->SDK 链路通了。`net_cam uart` 走 `/dev/ttyACM0@921600`；无参数也默认走 USB。运行中的其他示例与路径见 `references/cpp-sdk.md`。
 
-### 5. Python 工具
+### 5. Python CLI/SDK
 
 ```bash
 cd python
-uv sync                # 或自己建 venv 后 pip install numpy pyqt6 pyqtgraph pyserial pyzmq
-uv run python gui_main.py
+uv sync                # 或自己建 venv 后 pip install numpy pyserial pyzmq
+# 先改 python/main.py:25 的 IP，再运行：
+uv run python main.py
 ```
 
-GUI：菜单里连接配置选网络 `192.168.1.188:8888`，或串口选 `/dev/ttyACM0` 并把波特率改成 **921600**（界面默认是 115200）；然后开始监控。当前 GUI 不会把配置写入磁盘，每次启动需重选。
-
-CLI 前先改 `python/main.py:25` 的 IP（源码写成了错误的 `192.168.192.188`，板子默认是 `192.168.1.188`），再 `uv run python main.py`。Python 数据会再发布到本地 ZeroMQ `tcp://127.0.0.1:4565`，topic 名与 C++ 一致。更多说明与已知源码问题见 `references/python-sdk.md`。
+当前仓库没有 `gui_main.py` 或 PyQt 依赖；Python 侧只有 `main.py` 命令行示例和 `infinite_sense_core` 库。`main.py:25` 写的是错误 IP `192.168.192.188`，应改成板子默认的 `192.168.1.188`（或改用 `set_usb_link`）。`DemoSensor` 不采集数据；Python 会把 IMU 以 JSON 发布到本地 ZeroMQ `tcp://127.0.0.1:4565` 的 `imu_1`，不会发布相机图像。更多说明、可运行脚本与已知源码问题见 `references/python-sdk.md`。
 
 ## 关键事实与坑（都已核对源码）
 
@@ -105,7 +105,7 @@ CLI 前先改 `python/main.py:25` 的 IP（源码写成了错误的 `192.168.192
 5. **触发状态 8 位掩码**：bit0 板载 IMU、bit1 外接 IMU、bit2–5 CAM1–CAM4、bit6 PPS 输出、bit7 RTK PPS 输入。原始帧 `{"f":"t","s":5,"t":11325745,"c":12}` 的 `t` 是微秒、`c` 是节拍计数。
 6. **2027 参数范围**：频率是整数 0–500Hz（超过压到 500，小数被拒并保留原值），0 关闭；占空比 0.1–100%（支持一位小数，0 关闭），触发上升沿有效。`duty_pps` 10% @1Hz = 100ms。网页文档中“20Hz 50% = 50ms”是笔误，按定义应为 25ms；实测以 LED/示波器为准。
 7. **2027 配置错误不会让整帧报错**：未知键保持原值，非法值回一条 `f=log, l=WARNING` 日志帧，原值继续生效；改完用 `action:"load"` 回读核对。2026 的旧键在 2027 上会被忽略并使用默认值，所以刷完 2027 必须重新下发配置。
-8. **Python 侧已知问题**：`data.py:117` 的 GPS 分支调用的是 `Messenger.pub(...)`（类而不是单例，会抛异常），且只处理 `GNGGA`；需要 GPS 时改为 `Messenger.get_instance().pub("gps", ...)`。`process_log_data` 未实现，日志帧会被忽略。GUI 配置不持久化。
+8. **Python 侧已知问题**：`data.py:117` 的 GPS 分支调用的是 `Messenger.pub(...)`（类而不是单例，会抛 `TypeError`），且只处理 `GNGGA`；需要 GPS 时改为 `Messenger.get_instance().pub("gps", ...)`。`process_log_data` 未实现，日志帧会被忽略。当前没有 GUI、没有配置文件持久化，也不采集相机。
 9. **示例主循环是 `while(true)`，后面 `synchronizer.Stop()` 永远到不了**；不要照抄到需要退出的程序里，自己加信号处理/退出条件。程序退出时记得停同步器并关闭串口，否则下次可能占用端口。
 10. **文档以 2027 页和源码为准**：旧 wiki 的 netlify 配置工具已过时；文档里的 `requirements.txt`/`~/.config/.../config.json` 在当前 Python 代码中不存在。官方最新文档：https://infinitesenselab.github.io/products/simplesensorsync/index.html ，协议/固件页 `docs.html?doc=protocol-v4-2027`、`docs.html?doc=firmware-v4-2027`。
 
@@ -123,7 +123,8 @@ CLI 前先改 `python/main.py:25` 的 IP（源码写成了错误的 `192.168.192
 - `references/firmware.md` — 固件烧录、2027/2026 配置键、恢复出厂、Studio/串口配置、脚本用法。
 - `references/hardware.md` — 引脚、电源、PWM/PPS/GPS/雷达接线和传感器验证。
 - `references/cpp-sdk.md` — 构建目标、核心 API、示例、CustomCam/ROS、常见修改点。
-- `references/python-sdk.md` — 安装、GUI/CLI、模块、Messenger topic、已知源码问题。
+- `references/sensor-integration.md` — 新相机/IMU/GPS 接入流程、C++ Sensor 完整模板、Python 鸭子类型 sensor、验证清单。
+- `references/python-sdk.md` — 安装、CLI/SDK、模块、Messenger topic、已知源码问题。
 - `references/protocol.md` — cfg/log/a/b/GNSS/t/imu 帧、PTP、时间基准、网络回退、2026 差异。
 - `references/troubleshooting.md` — 症状→检查→修复清单，文档与代码不一致项。
 - `assets/config-2027-defaults.json`、`assets/config-2026-example.json` — 可直接复制的配置模板。

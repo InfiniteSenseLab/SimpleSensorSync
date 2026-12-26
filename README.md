@@ -12,7 +12,7 @@
 
 ---
 
-# 🚀 [A Simple and Easy-to-Use Multi-Sensor Synchronization Solution](https://github.com/InfiniteSenseLab/SimpleSensorSync/wiki)
+# 🚀 [A Simple and Easy-to-Use Multi-Sensor Synchronization Solution](https://infinitesenselab.github.io/index.html)
 
 Time synchronization is a critical issue for multi-sensor systems, especially for sensor fusion. Incorrect time alignment causes data fusion errors and degrades system performance. For most researchers, however, it is a low-level, complex problem outside their research focus. More effort should go into designing sensor fusion algorithms than into struggling with time synchronization. That is why we designed this system — to make time synchronization no longer a hassle.
 

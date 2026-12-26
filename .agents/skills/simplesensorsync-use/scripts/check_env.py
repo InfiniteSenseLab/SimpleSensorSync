@@ -15,7 +15,6 @@ import argparse
 import ctypes.util
 import glob
 import importlib.util
-import os
 import platform
 import shutil
 import socket
@@ -39,6 +38,15 @@ def has_python_pkg(name: str) -> bool:
         return importlib.util.find_spec(name) is not None
     except Exception:
         return False
+
+
+def python_has_pkg(python: str, name: str) -> bool:
+    code = (
+        "import importlib.util, sys; "
+        f"sys.exit(0 if importlib.util.find_spec({name!r}) else 1)"
+    )
+    rc, _ = run([python, "-c", code], timeout=5.0)
+    return rc == 0
 
 
 def port_open(host: str, port: int, timeout: float = 0.3) -> bool:
@@ -78,7 +86,7 @@ def main() -> int:
     print(f"平台: {platform.platform()}")
     print(f"Python: {sys.version.split()[0]} ({sys.executable})")
     if sys.version_info < (3, 10):
-        problems.append("Python < 3.10（Python GUI 要求 >= 3.10）")
+        problems.append("Python < 3.10（Python SDK 要求 >= 3.10）")
     print(f"仓库根目录: {REPO}  ({'存在' if (REPO / 'python').is_dir() else '未找到 python/'})")
 
     print("\n[编译依赖]")
@@ -109,13 +117,29 @@ def main() -> int:
         print(f"  {binary}: {'已构建' if (REPO / binary).is_file() else '未构建'}")
 
     print("\n[Python 包]")
-    for pkg, optional in (
-        ("serial", False), ("zmq", False), ("numpy", False), ("PyQt6", True), ("pyqtgraph", True)
-    ):
-        ok = has_python_pkg(pkg)
-        print(f"  {pkg}: {'有' if ok else '没有'}{'（可选，GUI 需要）' if optional else ''}")
-        if not ok and not optional:
-            problems.append(f"当前 Python 缺少 {pkg}（pip install pyserial pyzmq numpy）")
+    uv_path = shutil.which("uv")
+    print(f"  uv: {uv_path or '未找到（可用 venv + pip 代替）'}")
+    venv_python = next(
+        (
+            p
+            for p in (
+                REPO / "python" / ".venv" / "bin" / "python",
+                REPO / "python" / ".venv" / "Scripts" / "python.exe",
+            )
+            if p.is_file()
+        ),
+        None,
+    )
+    print(f"  python/.venv: {venv_python or '未找到'}")
+    for module, label in (("serial", "pyserial"), ("zmq", "pyzmq"), ("numpy", "numpy")):
+        ok = has_python_pkg(module)
+        where = ""
+        if not ok and venv_python is not None and python_has_pkg(str(venv_python), module):
+            ok = True
+            where = "（python/.venv）"
+        print(f"  {label}: {'有' if ok else '没有'}{where}")
+        if not ok:
+            problems.append(f"当前 Python 缺少 {label}（在 python/ 下 uv sync，或 pip install pyserial pyzmq numpy）")
 
     print("\n[串口]")
     ports = serial_ports()
@@ -128,12 +152,9 @@ def main() -> int:
     if not ok:
         print("  该网段可能未连接；USB 供电/串口方式不需要这一步。")
     in_use = port_open("127.0.0.1", 4565)
-    print(f"  本地 ZeroMQ 4565: {'已被占用（可能已有 SDK/GUI 在运行）' if in_use else '空闲'}")
+    print(f"  本地 ZeroMQ 4565: {'已被占用（可能已有 C++ SDK/Python 发布者在运行）' if in_use else '空闲'}")
     if in_use:
         print("  同一主机只能有一个发布进程 bind 4565；外部监听请 connect，不要启动第二个发布者。")
-
-    if "DISPLAY" not in os.environ and "WAYLAND_DISPLAY" not in os.environ:
-        print("  图形显示环境变量 DISPLAY/WAYLAND_DISPLAY 未设置：GUI 需要桌面或使用 Xvfb。")
 
     print("\n[仓库内常用文件]")
     for p in (

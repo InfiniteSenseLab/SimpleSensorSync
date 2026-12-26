@@ -6,23 +6,22 @@
 #include <image_transport/image_transport.h>
 #include <sensor_msgs/Imu.h>
 
-
 struct video_config {
-    bool onboard_imu = true;// 使用内部IMU
-    bool extern_imu = false;// 使用外部IMU,TODO 
-    std::string imu_name = "imu_1";
+  bool onboard_imu = true;  // 使用内部IMU
+  bool extern_imu = false;  // 使用外部IMU,TODO
+  std::string imu_name = "imu_1";
 
-    // 相机名称 + 设备ID
-    std::pair<std::string, int> CAM3_Video = {"left_cam", -1};
-    std::pair<std::string, int> CAM4_Video = {"right_cam", -1};
-    std::pair<std::string, int> CAM1_Video = {"front_cam", -1};
-    std::pair<std::string, int> CAM2_Video = {"rear_cam", -1}; // -1 代表没有
+  // 相机名称 + 设备ID
+  std::pair<std::string, int> CAM3_Video = {"left_cam", -1};
+  std::pair<std::string, int> CAM4_Video = {"right_cam", -1};
+  std::pair<std::string, int> CAM1_Video = {"front_cam", -1};
+  std::pair<std::string, int> CAM2_Video = {"rear_cam", -1};  // -1 代表没有
 
-    // 通信方式
-    int type = 0; // 0 --> 串口通信  1 --> 网口通信
-    std::string uart_dev = "/dev/ttyACM0";
-    std::string net_ip = "192.168.1.188";
-    int net_port = 8888;
+  // 通信方式
+  int type = 0;  // 0 --> 串口通信  1 --> 网口通信
+  std::string uart_dev = "/dev/ttyACM0";
+  std::string net_ip = "192.168.1.188";
+  int net_port = 8888;
 };
 video_config cfg;
 
@@ -72,7 +71,6 @@ class CamDriver {
   }
 
   void Init() {
-
     if (cfg.type == 0) {
       synchronizer_.SetUsbLink(cfg.uart_dev, 921600);
     } else if (cfg.type == 1) {
@@ -88,7 +86,6 @@ class CamDriver {
     video_cam_ = std::make_shared<VideoCam>(cam_list);
     synchronizer_.UseSensor(video_cam_);
 
-
     if (cfg.onboard_imu) {
       imu_pub_ = node_.advertise<sensor_msgs::Imu>(cfg.imu_name, 1000);
     }
@@ -98,7 +95,6 @@ class CamDriver {
     if (cfg.CAM3_Video.second >= 0) image_pubs_[cfg.CAM3_Video.first] = it_.advertise(cfg.CAM3_Video.first, 30);
     if (cfg.CAM4_Video.second >= 0) image_pubs_[cfg.CAM4_Video.first] = it_.advertise(cfg.CAM4_Video.first, 30);
 
-
     // 设置触发参数（如果有的话）
     // 这里用相机名作为 key
     if (cfg.CAM1_Video.second >= 0) video_cam_->SetParams({{cfg.CAM1_Video.first, CAM_1}});
@@ -106,19 +102,24 @@ class CamDriver {
     if (cfg.CAM3_Video.second >= 0) video_cam_->SetParams({{cfg.CAM3_Video.first, CAM_3}});
     if (cfg.CAM4_Video.second >= 0) video_cam_->SetParams({{cfg.CAM4_Video.first, CAM_4}});
 
-
     synchronizer_.Start();
     std::this_thread::sleep_for(std::chrono::milliseconds(5000));
-    
 
     Messenger::GetInstance().SubStruct(
         cfg.imu_name, std::bind(&CamDriver::ImuCallback, this, std::placeholders::_1, std::placeholders::_2));
 
-
-    if (cfg.CAM1_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this, std::placeholders::_1, std::placeholders::_2));
-    if (cfg.CAM2_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this, std::placeholders::_1, std::placeholders::_2));
-    if (cfg.CAM3_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this, std::placeholders::_1, std::placeholders::_2));
-    if (cfg.CAM4_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this, std::placeholders::_1, std::placeholders::_2));
+    if (cfg.CAM1_Video.second >= 0)
+      Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this,
+                                                                         std::placeholders::_1, std::placeholders::_2));
+    if (cfg.CAM2_Video.second >= 0)
+      Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this,
+                                                                         std::placeholders::_1, std::placeholders::_2));
+    if (cfg.CAM3_Video.second >= 0)
+      Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this,
+                                                                         std::placeholders::_1, std::placeholders::_2));
+    if (cfg.CAM4_Video.second >= 0)
+      Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, std::bind(&CamDriver::ImageCallback, this,
+                                                                         std::placeholders::_1, std::placeholders::_2));
   }
 
   void Run() {

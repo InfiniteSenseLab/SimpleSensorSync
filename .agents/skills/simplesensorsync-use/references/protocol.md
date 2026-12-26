@@ -62,7 +62,7 @@ Python `ptp.py` 用 `t1/t2/t3/t4` 计算：
 
 `gps_enable=false` 时不读串口、不产生这些帧。空写（发送端没收到新字节）时每轮最多处理 8 条语句，串口读超时 5ms（默认 1000ms 会把授时报文推迟近一秒）。`gps_time_sync=true` 会额外用报文 UTC 给系统对时（有 PPS 时 µs 级），和 `gps_enable` 独立，手动对时期间忽略。
 
-Python SDK 目前只识别 `f=="GNGGA"`，且 `process_gps_data` 里有 bug（见 `python-sdk.md`）；C++ SDK 会把 `GNGGA`/`GNRMC` 转成 `gps` topic（具体格式按示例订阅打印）。
+Python SDK 目前只识别 `f=="GNGGA"`，且 `data.py:117` 用错 `Messenger.pub` 会在收到 GGA 时抛 `TypeError`（见 `python-sdk.md`）；C++ SDK 会把 `GNGGA`/`GNRMC` 转成 `gps` topic（具体格式按示例订阅打印）。
 
 ## 6. 触发状态帧 `t` 与 `imu` 帧
 
@@ -123,10 +123,10 @@ Python SDK 目前只识别 `f=="GNGGA"`，且 `process_gps_data` 里有 bug（�
 
 ## 11. 数据流（SDK 内部）
 
-`同步板 → (USB CDC / UDP) → NetManager/UsbManager → 逐行 JSON 解析 → PTP 处理 + process_trigger_data/imu/gps/log → TriggerProcessor 回调/GUI + Messenger 本地 ZeroMQ (tcp://127.0.0.1:4565) → Sub/SubStruct 消费者`。
+`同步板 → (USB CDC / UDP) → NetManager/UsbManager → 逐行 JSON 解析 → PTP 处理 + process_trigger_data/imu/gps/log → TriggerProcessor 回调 + Messenger 本地 ZeroMQ (tcp://127.0.0.1:4565) → Sub/SubStruct 消费者`。
 
 - `imu` 帧 → Python `imu_1` (JSON) / C++ `ImuData` struct，topic 均为 `imu_1`。
-- 相机由各 `Sensor` 派生类发布到自定义 topic（与相机名称相同），不是板子直接发的帧。
+- 相机由各 `Sensor` 派生类发布到自定义 topic（与相机名称相同），不是板子直接发的帧；接入方法见 `sensor-integration.md`。
 - 所有发布/订阅在同一主机上通过 `tcp://127.0.0.1:4565` 完成；`tools/monitor/monitor` 就是订阅该端口统计 1 秒。
 
 ## 12. 调试/抓包

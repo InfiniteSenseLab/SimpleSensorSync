@@ -17,7 +17,7 @@ cmake --build build -j
 |---|---|---|
 | `infinite_sense_core` | 始终 | `build/infinite_sense_core/libinfinite_sense_core.so` |
 | `net_cam` / `net_cam_lvi` | 始终；LVI 需要 OpenCV | `build/example/NetCam/net_cam`、`build/example/NetCam_LVI/net_cam_lvi` |
-| `video_cam` / `video_cam_lvi` | `find_package(OpenCV QUIET)` 找到 OpenCV；LVI 需 REQUIRED | `build/example/VideoCam/video_cam`、`build/example/VideoCam_LVI/video_cam_lvi` |
+| `video_cam` / `video_cam_lvi` | 两者都用 `find_package(OpenCV QUIET)`；找到 OpenCV 才生成 | `build/example/VideoCam/video_cam`、`build/example/VideoCam_LVI/video_cam_lvi` |
 | `custom_cam` | 始终（骨架） | `build/example/CustomCam/custom_cam` |
 | `monitor` | 始终 | `build/tools/monitor/monitor` |
 | `*_ros` / `*_ros2` | 检测到 catkin / rclcpp | `build/example/<目录>/<项目名>_ros[_2]` |
@@ -113,7 +113,7 @@ sensor->SetParams({
 - 相机：每个相机一个 topic，名字在 `video_config`/MVS 相机 UserID 或 `SetParams` 中定义（例：`cam_1`、`left_cam`、`front_cam`）。`CamData.image` 为 `GMat`。
 - GPS：C++ 把 GNGGA/GNRMC 等发布到 `gps`（具体字段按示例/当前 `data.h`）。
 - 本地所有 topic 都在 `tcp://127.0.0.1:4565`；用 `build/tools/monitor/monitor` 看 1 秒内的计数，或用任意外部 ZMQ SUB 客户端监听。
-- Python 侧也可作为订阅者/发布者；topic 名与 C++ 共用的只有协议约定，两个进程不要同时抢占同一个串口。
+- Python 侧也可作为订阅者/发布者；Python 的 `imu_1` payload 是 JSON 字符串，C++ 的 `imu_1` 是 `ImuData` 结构体，同一 topic 名不代表同一 payload 格式。Python `Messenger.sub` 内部用 `recv_string()`，只能接收 UTF-8 字符串/JSON；C++ `PubStruct` 的二进制请用 C++ `SubStruct`，或在 Python 中自行用 pyzmq `recv()` 按相同内存布局解析。C++ 与 Python 不能同时作为发布者 bind 4565，两个进程也不要同时抢占同一个串口。
 
 ## 5. 示例与自定义 Sensor
 
@@ -134,44 +134,7 @@ sensor->SetParams({
 - `Receive` 忽略传入的 `name`，发布固定 `"cam_1"`；
 - `main` 的配置里虽然加了 `cam_2` 映射，也没有对应采集。
 
-自己实现时的最小模式（`using namespace infinite_sense;` 后宏才能展开）：
-
-```cpp
-using namespace infinite_sense;
-
-class MySensor final : public Sensor {
- public:
-  explicit MySensor(std::vector<std::string> names) : names_(std::move(names)) {}
-  bool Initialization() override { return true; }
-  void Start() override {
-    Enable();                                  // 必须先 true，否则 Receive 立即退出
-    for (const auto& n : names_)
-      cam_threads.emplace_back(&MySensor::Receive, this, nullptr, n);
-  }
-  void Stop() override {
-    Disable();
-    for (auto& t : cam_threads) if (t.joinable()) t.join();
-    cam_threads.clear();
-  }
- private:
-  void Receive(void*, const std::string& name) override {
-    auto& m = Messenger::GetInstance();
-    while (is_running) {
-      CamData d; d.name = name;
-      auto it = params.find(name);
-      uint64_t ts = 0;
-      if (it != params.end() && GET_LAST_TRIGGER_STATUS(it->second, ts))
-        d.time_stamp_us = ts;
-      // 采集/填充 d.image（GMat），不要用主机当前时间替代触发时间
-      // m.PubStruct(name, &d, sizeof(d));
-      std::this_thread::sleep_for(std::chrono::milliseconds(1));
-    }
-  }
-  std::vector<std::string> names_;
-};
-```
-
-实际相机的数据获取、格式转换与 SDK 生命周期在你的 `Initialization`/`Stop` 中处理；发布后 Python 侧 `Messenger.sub` 回调收到 `(bytes, size)`。注意 `PubStruct` 发送的是内存布局（含 `std::string` 成员，只适合同构上位机，不要跨语言/网络直接解析）。
+不要直接复制 `CustomCam`。完整、可编译的 C++ Sensor 模板（按 `params` 展开多相机线程、正确 `Enable/Disable`、触发时间戳、退出与验证）见 `sensor-integration.md` 第 2 节。实际相机的数据获取、格式转换与 SDK 生命周期在自己的 `Initialization`/`Stop` 中处理；发布后 C++ 同构消费者用 `SubStruct` 收到原始内存，Python `Messenger.sub` 只按 UTF-8 解码字符串，不能直接解析该结构体。注意 `PubStruct` 发送的是内存布局（含 `std::string`/`GMat` 指针成员，只适合同构/同版本进程，不要跨语言/网络直接解析）。
 
 ### 日志
 

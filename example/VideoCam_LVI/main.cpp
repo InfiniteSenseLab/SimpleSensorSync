@@ -6,15 +6,14 @@ using namespace infinite_sense;
 
 // TODO: 请按需要修改如下配置
 struct video_config {
-    bool onboard_imu = true;
+  bool onboard_imu = true;
 
-    // 相机名称 + 设备ID
-    std::pair<std::string, int> CAM3_Video = {"left_cam", 0};
-    std::pair<std::string, int> CAM4_Video = {"right_cam", 1};
-    std::pair<std::string, int> CAM1_Video = {"front_cam", 2};
-    std::pair<std::string, int> CAM2_Video = {"rear_cam", -1}; // -1 代表没有
+  // 相机名称 + 设备ID
+  std::pair<std::string, int> CAM3_Video = {"left_cam", 0};
+  std::pair<std::string, int> CAM4_Video = {"right_cam", 1};
+  std::pair<std::string, int> CAM1_Video = {"front_cam", 2};
+  std::pair<std::string, int> CAM2_Video = {"rear_cam", -1};  // -1 代表没有
 };
-
 
 // 自定义回调函数
 void ImuCallback(const void *msg, size_t) {
@@ -31,7 +30,7 @@ void ImageCallback(const void *msg, size_t) {
   // 处理图像数据
 }
 
-int main(int argc, char* argv[]) {
+int main(int argc, char *argv[]) {
   // 1.创建同步器
   Synchronizer synchronizer;
 
@@ -48,8 +47,7 @@ int main(int argc, char* argv[]) {
       std::cout << "参数为 net，使用网口 192.168.1.188:8888" << std::endl;
       synchronizer.SetNetLink("192.168.1.188", 8888);
     } else {
-      std::cerr << "未知参数: " << mode 
-                << "，请使用 uart / net 或不传参数" << std::endl;
+      std::cerr << "未知参数: " << mode << "，请使用 uart / net 或不传参数" << std::endl;
       return -1;
     }
   }
@@ -80,7 +78,7 @@ int main(int argc, char* argv[]) {
   if (cfg.onboard_imu) {
     Messenger::GetInstance().SubStruct("imu_1", ImuCallback);
   }
-  
+
   if (cfg.CAM1_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM1_Video.first, ImageCallback);
   if (cfg.CAM2_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM2_Video.first, ImageCallback);
   if (cfg.CAM3_Video.second >= 0) Messenger::GetInstance().SubStruct(cfg.CAM3_Video.first, ImageCallback);
