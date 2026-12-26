@@ -5,8 +5,6 @@ description = "Add your description here"
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=2.2.6",
-    "pyqt6>=6.9.1",
-    "pyqtgraph>=0.13.7",
     "pyserial>=3.5",
     "pyzmq>=27.0.1",
 ]
